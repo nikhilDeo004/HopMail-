@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: hopmail-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: emailrouter
+      MYSQL_USER: router
+      MYSQL_PASSWORD: routerpass
+      TZ: UTC
+    ports:
+      - "127.0.0.1:3307:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    container_name: hopmail-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+volumes:
+  mysql_data:
