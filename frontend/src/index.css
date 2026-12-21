@@ -1,0 +1,388 @@
+@import "tailwindcss";
+
+/* Colour tokens. Change the look of the whole site here. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --border: #e5e5e5;
+  --text: #0a0a0a;
+  --muted: #6b7280;
+  --brand: #0a0a0a;
+  --brand-text: #ffffff;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0f0f0f;
+  --border: #262626;
+  --text: #fafafa;
+  --muted: #9ca3af;
+  --brand: #ffffff;
+  --brand-text: #000000;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.auth-page {
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 16%, rgba(128, 128, 128, 0.07), transparent 34%),
+    radial-gradient(ellipse at 88% 18%, rgba(128, 128, 128, 0.055), transparent 30%),
+    var(--bg);
+}
+
+.dark .auth-page {
+  background:
+    radial-gradient(ellipse at 12% 16%, rgba(255, 255, 255, 0.055), transparent 34%),
+    radial-gradient(ellipse at 88% 18%, rgba(255, 255, 255, 0.035), transparent 30%),
+    var(--bg);
+}
+
+.auth-glass-card {
+  --auth-field: rgba(255, 255, 255, 0.78);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);
+  border-radius: 1.35rem;
+  padding: clamp(1.35rem, 4vw, 2rem);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.09), inset 0 1px rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter: blur(22px) saturate(115%);
+}
+
+.auth-form-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* The card is the HopMail envelope: two rabbit ears peek out from behind its
+   top edge. The card is drawn over the ears, so their bases tuck in. */
+.auth-card-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+.auth-ears {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  width: 10rem;
+  overflow: hidden;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.auth-ear {
+  fill: #fff;
+  stroke: color-mix(in srgb, var(--text) 30%, transparent);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.auth-ear-inner {
+  fill: none;
+  stroke-width: 0.75;
+  stroke-linecap: round;
+}
+
+.dark .auth-ear {
+  fill: #141414;
+  stroke: rgba(255, 255, 255, 0.24);
+}
+
+.auth-glass-card {
+  z-index: 1;
+}
+
+.dark .auth-glass-card {
+  --auth-field: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(16, 16, 16, 0.78);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.44), inset 0 1px rgba(255, 255, 255, 0.075);
+}
+
+.auth-glass-card-wide {
+  padding: 1.15rem 1.5rem;
+}
+
+.auth-glass-card input {
+  border-color: color-mix(in srgb, var(--border) 92%, transparent);
+  background: var(--auth-field);
+}
+
+.auth-glass-card input:-webkit-autofill,
+.auth-glass-card input:-webkit-autofill:hover,
+.auth-glass-card input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--auth-field) inset !important;
+  box-shadow: 0 0 0 1000px var(--auth-field) inset !important;
+}
+
+.auth-mail-scene {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.5rem;
+  left: 50%;
+  width: min(960px, calc(100% - 2rem));
+  height: 170px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--text);
+}
+
+.auth-mail-scene > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Still picture: incoming mail → HopMail → three team inboxes. */
+.auth-lane {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 18%, transparent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.auth-scene-label {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+}
+
+.auth-inbox-stack rect {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.auth-inbox-stack path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-stack-back { opacity: 0.35; }
+.auth-stack-mid { opacity: 0.6; }
+
+.auth-hop-trail {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-dasharray: 0.1 4.5;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.auth-hop-shadow {
+  fill: var(--text);
+  opacity: 0.14;
+}
+
+.auth-hop-mail rect,
+.auth-team-icon rect {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.auth-hop-mail path,
+.auth-team-icon path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-hub-tile {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--text) 22%, transparent);
+  stroke-width: 1.2;
+}
+
+.auth-hub {
+  color: var(--text);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-hub .hm-ear,
+.auth-hub .hm-body {
+  fill: var(--surface);
+}
+
+.auth-team > rect {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--text) 16%, transparent);
+  stroke-width: 1.2;
+}
+
+.auth-team text {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-team-dot {
+  fill: #ff7a9a;
+}
+
+@media (max-width: 560px) {
+  .auth-mail-scene { width: 100%; height: 135px; }
+}
+
+html,
+body {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.logout-button {
+  display: inline-flex;
+  height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  border-radius: 0.375rem;
+  padding: 0 10px;
+  color: var(--text);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition: background-color 180ms ease;
+}
+
+.logout-button:hover,
+.logout-button:focus-visible {
+  background: var(--surface);
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ---------- HopMark poses (components/common/Logo.jsx) ---------- */
+.hm-mark .hm-ear-l,
+.hm-mark .hm-ear-r {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 520ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.hm-droop .hm-ear-l { transform: rotate(-40deg); }
+.hm-droop .hm-ear-r { transform: rotate(40deg); }
+
+.hm-perk .hm-ear-l { animation: hm-perk-l 900ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.hm-perk .hm-ear-r { animation: hm-perk-r 900ms cubic-bezier(0.3, 1.4, 0.5, 1) 80ms both; }
+
+.hm-pop .hm-ear-l,
+.hm-pop .hm-ear-r { animation: hm-pop 750ms cubic-bezier(0.3, 1.5, 0.5, 1) 150ms both; }
+.hm-pop .hm-ear-r { animation-delay: 260ms; }
+
+.hm-twitch .hm-ear-r { animation: hm-twitch 3.4s ease-in-out infinite; }
+
+.hm-twitch-once .hm-ear-l { animation: hm-twitch-l 700ms ease-in-out 1; }
+.hm-twitch-once .hm-ear-r { animation: hm-twitch 700ms ease-in-out 1; }
+
+.hm-hop .hm-figure {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hm-hop 0.5s cubic-bezier(0.33, 0, 0.4, 1) infinite;
+}
+
+@keyframes hm-hop {
+  0%, 100% { transform: translateY(0) scale(1.05, 0.92); }
+  18% { transform: translateY(-4px) scale(0.97, 1.04); }
+  50% { transform: translateY(-12px) scale(1, 1.02); }
+  82% { transform: translateY(-4px) scale(0.98, 1.03); }
+}
+
+@keyframes hm-perk-l {
+  0% { transform: rotate(-40deg); }
+  65% { transform: rotate(8deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes hm-perk-r {
+  0% { transform: rotate(40deg); }
+  65% { transform: rotate(-8deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes hm-pop {
+  0% { transform: scaleY(0); }
+  70% { transform: scaleY(1.12); }
+  100% { transform: scaleY(1); }
+}
+
+/* Mostly still, then a quick double flick (one ear: waiting). */
+@keyframes hm-twitch {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(16deg); }
+  90% { transform: rotate(-3deg); }
+  94% { transform: rotate(10deg); }
+}
+
+@keyframes hm-twitch-l {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-16deg); }
+  90% { transform: rotate(3deg); }
+  94% { transform: rotate(-10deg); }
+}
+
+/* The bell in the header: tiny ears that flick once per new important alert. */
+.bell-ears .hm-ear-l,
+.bell-ears .hm-ear-r {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.bell-ears.hm-twitch-once .hm-ear-l { animation: hm-twitch-l 700ms ease-in-out 2; }
+.bell-ears.hm-twitch-once .hm-ear-r { animation: hm-twitch 700ms ease-in-out 2; }
+
+/* Setup steps: the mark hops along to the current step. */
+.setup-hopper {
+  transition: left 600ms cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-mark .hm-ear-l,
+  .hm-mark .hm-ear-r,
+  .hm-hop .hm-figure,
+  .bell-ears .hm-ear-l,
+  .bell-ears .hm-ear-r,
+  .setup-hopper {
+    animation: none !important;
+    transition: none !important;
+  }
+}
