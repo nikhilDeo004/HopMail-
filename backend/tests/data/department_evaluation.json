@@ -1,0 +1,14 @@
+[
+  {"id":"hr_leave","subject":"Request for leave approval — 18–20 November","body":"I would like to request annual leave for these dates. Please let me know if HR needs any forms.","department":"HR","rules":{"HR":["leave request","annual leave"]}},
+  {"id":"hr_payroll","subject":"Incorrect salary amount on this month's payslip","body":"My payslip appears to be missing overtime pay. Could payroll review the salary calculation?","department":"HR","rules":{"HR":["payslip","payroll"]}},
+  {"id":"hr_employment","subject":"Employment verification letter","body":"Please issue an employment verification letter for my housing application.","department":"HR","rules":{"HR":["employment verification"]}},
+  {"id":"sales_quote","subject":"Quote request for 25 office chairs","body":"Please send pricing, delivery timing, and warranty details for a purchase of 25 chairs.","department":"Sales","rules":{"Sales":["quote request","pricing"]}},
+  {"id":"sales_discount","subject":"Discount for a bulk order","body":"We are considering a large purchase and would like to discuss a volume discount and a sales proposal.","department":"Sales","rules":{"Sales":["volume discount","sales proposal"]}},
+  {"id":"finance_invoice","subject":"Invoice 1842 payment status","body":"Could you confirm whether invoice 1842 has been paid and provide the remittance details?","department":"Finance","rules":{"Finance":["invoice payment","remittance"]}},
+  {"id":"finance_reimbursement","subject":"Expense reimbursement request","body":"I submitted travel expenses and would like to check when the reimbursement will be processed.","department":"Finance","rules":{"Finance":["expense reimbursement"]}},
+  {"id":"support_bug","subject":"Cannot sign in after password reset","body":"The password reset succeeds, but the HopMail application still reports an authentication error.","department":"Support","rules":{"Support":["cannot sign in","authentication error"]}},
+  {"id":"support_outage","subject":"Application error when opening mail details","body":"The page crashes every time I open a message. Please investigate this software bug.","department":"Support","rules":{"Support":["software bug","application error"]}},
+  {"id":"ambiguous_payroll_quote","subject":"Payroll platform quote for HR","body":"HR is evaluating payroll software and wants a vendor quote. Please review this before routing.","department":null,"rules":{"HR":["payroll"],"Sales":["vendor quote"]}},
+  {"id":"ambiguous_invoice_question","subject":"Question about the invoice and a damaged order","body":"Please check the invoice, but the main issue is that the delivered product is damaged.","department":null,"rules":{"Finance":["invoice"],"Support":["damaged order"]}},
+  {"id":"general_unknown","subject":"Meeting availability next week","body":"Can you share a few time slots for a brief introductory meeting?","department":null,"rules":{}}
+]
