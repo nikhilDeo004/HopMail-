@@ -12,7 +12,13 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    allowedHosts: [".ngrok-free.dev"],
+    proxy: {
+      "/api": "http://127.0.0.1:8000",
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
