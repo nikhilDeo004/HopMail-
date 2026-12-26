@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { authApi } from "@/api/endpoints";
 import { errorMessage } from "@/api/client";
-import { Button, Input } from "@/components/ui/ui";
+import { Button, Input, PasswordInput } from "@/components/ui/ui";
 import AuthExperience from "@/components/common/AuthExperience";
 import Logo, { Wordmark } from "@/components/common/Logo";
 import { emailValidationError } from "@/lib/emailValidation";
@@ -132,13 +132,12 @@ export default function SignUp() {
             error={errors.email?.message}
           />
 
-          <Input
+          <PasswordInput
             label={
               <>
                 Password <span className="text-red-500" aria-hidden="true">*</span>
               </>
             }
-            type="password"
             required
             maxLength={32}
             autoComplete="new-password"
