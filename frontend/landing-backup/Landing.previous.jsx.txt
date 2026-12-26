@@ -1,0 +1,926 @@
+import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
+
+import { errorMessage } from "@/api/client";
+import { publicApi } from "@/api/endpoints";
+import { HopMailGlyph, Wordmark } from "@/components/common/Logo";
+import ThemeToggle from "@/components/common/ThemeToggle";
+import { Button, Input, Modal, Textarea } from "@/components/ui/ui";
+import { cn } from "@/lib/utils";
+import { VIDEOS, watchPath } from "@/lib/videos";
+
+import "./landing.css";
+
+// HopMail landing page. Built from the Figma file "Demo", frames
+// "HopMail — AgentMail style · HopMail colours" (dark) and "… · Light".
+// Sizes and positions are the Figma values at a 1440px window.
+
+const ASSET = "/landing";
+
+const NAV = [
+  ["Product", "#product"],
+  ["How it works", "#how-it-works"],
+  ["Security", "#security"],
+  ["Use cases", "#features"],
+  ["About", "#about"],
+];
+
+
+// ---------------------------------------------------------------- helpers
+
+// Adds .lp-in once the element scrolls into view (plays once).
+function useReveal() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      node.classList.add("lp-in");
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          node.classList.add("lp-in");
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+}
+
+function Reveal({ delay = 0, className, children }) {
+  const ref = useReveal();
+  return (
+    <div ref={ref} className={cn("lp-reveal", className)} style={{ "--delay": `${delay}s` }}>
+      {children}
+    </div>
+  );
+}
+
+// Image with a light and a dark version; CSS shows the one for the theme.
+function ThemedImg({ name, ext = "svg", className }) {
+  return (
+    <span className={cn("lp-themed", className)} aria-hidden="true">
+      <img src={`${ASSET}/${name}-light.${ext}`} alt="" className="lp-on-light" draggable="false" />
+      <img src={`${ASSET}/${name}-dark.${ext}`} alt="" className="lp-on-dark" draggable="false" />
+    </span>
+  );
+}
+
+// Single-colour icon drawn in the current text colour.
+function Icon({ name, size = 20 }) {
+  return (
+    <span
+      className="lp-icon"
+      style={{ width: size, height: size, "--icon": `url(${ASSET}/icons/${name}.svg)` }}
+      aria-hidden="true"
+    />
+  );
+}
+
+// The HopMail mark: a square with the rabbit-ear envelope inside.
+function Mark({ size, className }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      width={size}
+      height={size}
+      className={cn("lp-mark", className)}
+      aria-hidden="true"
+      fill="none"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="64" height="64" rx="14" className="lp-mark-bg" />
+      <g className="lp-mark-fg" stroke="currentColor">
+        <HopMailGlyph />
+      </g>
+    </svg>
+  );
+}
+
+function Arrow() {
+  return <span aria-hidden="true">→</span>;
+}
+
+
+// ---------------------------------------------------------------- nav
+
+function Nav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="lp-nav">
+      <div className="lp-wrap lp-nav-row">
+        <Link to="/" className="lp-logo" aria-label="HopMail home">
+          <Mark size={26} />
+          <Wordmark />
+        </Link>
+        <nav aria-label="Landing page" className="lp-nav-links">
+          {NAV.map(([label, href]) => (
+            <a key={href} href={href}>{label}</a>
+          ))}
+        </nav>
+        <div className="lp-nav-actions">
+          <ThemeToggle className="lp-theme" />
+          <Link to="/signin" className="lp-btn lp-btn-ghost lp-btn-sm lp-hide-phone">Sign in</Link>
+          <Link to="/signup" className="lp-btn lp-btn-cta lp-btn-sm">
+            Request access <span className="lp-hide-phone"><Arrow /></span>
+          </Link>
+          <button
+            type="button"
+            className="lp-menu-btn"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav aria-label="Landing page menu" className="lp-mobile-menu">
+          {NAV.map(([label, href]) => (
+            <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>
+          ))}
+          <Link to="/signin" onClick={() => setOpen(false)}>Sign in</Link>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+
+// ---------------------------------------------------------------- hero
+
+// [address, x, y] — Figma positions of the address nodes in the hero frame.
+const ADDRESS_NODES = [
+  ["sales@acme.com", 150, 760],
+  ["billing@acme.com", 290, 640],
+  ["support@acme.com", 1080, 650],
+  ["hr@acme.com", 1210, 780],
+  ["legal@acme.com", 970, 860],
+  ["general@acme.com", 380, 880],
+];
+
+// On wide screens the hero is the Figma frame (1440 × 876 under the nav),
+// zoomed to the window width so its layout never changes.
+function useHeroZoom(ref) {
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const update = () => {
+      const width = ref.current?.clientWidth || window.innerWidth;
+      setZoom(Math.min(1, width / 1440));
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [ref]);
+  return zoom;
+}
+
+function Hero() {
+  const ref = useRef(null);
+  const zoom = useHeroZoom(ref);
+  return (
+    <section ref={ref} className="lp-hero" aria-labelledby="lp-hero-title">
+      <ThemedImg name="hero-globe" ext="png" className="lp-hero-globe" />
+      <div className="lp-hero-frame" style={{ "--zoom": zoom }}>
+        <h1 id="lp-hero-title" className="lp-hero-title">
+          Email routing <br />
+          for busy inboxes
+        </h1>
+        <div className="lp-hero-side">
+          <p>
+            It’s not more AI in your inbox.
+            <br />
+            It’s a mailroom that never clocks out.
+          </p>
+          <a href="#how-it-works" className="lp-btn lp-btn-cta">
+            Learn how it works <Arrow />
+          </a>
+        </div>
+
+        {ADDRESS_NODES.map(([address, x, y], index) => (
+          <span key={address} className="lp-node" style={{ left: x, top: y - 64, "--delay": `${index * 0.3}s` }}>
+            {address}
+          </span>
+        ))}
+
+        <div className="lp-scene" role="img" aria-label="An invoice arrives in the general inbox and is routed to billing">
+          <ThemedImg name="ears" className="lp-ears" />
+          <ThemedImg name="envelope-pocket" className="lp-pocket" />
+          <div className="lp-incoming">
+            <div className="lp-incoming-top">
+              <span>INCOMING · general@acme.com</span>
+              <span className="lp-live"><i className="lp-live-dot" /> live</span>
+            </div>
+            <p className="lp-incoming-subject">Invoice #INV-2291 for October</p>
+            <p className="lp-incoming-route">
+              <b>→ billing@acme.com</b>
+              <span>phrase “invoice” · 1.00</span>
+            </p>
+          </div>
+          <div className="lp-envelope">
+            <ThemedImg name="envelope" />
+            <span className="lp-envelope-label">HOPMAIL · ROUTED</span>
+          </div>
+          <div className="lp-sheets">
+            <div>BILLING  ✓</div>
+            <div>SALES  ✓</div>
+            <div>SUPPORT  ✓</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- built for
+
+const BUILT_FOR = [
+  ["gmail", "Gmail"],
+  ["google-workspace", "Google Workspace"],
+  ["llama", "Llama 3.1"],
+  ["encrypted", "Encrypted at rest"],
+  ["role-based-access", "Role-based access"],
+  ["never-forwards-twice", "Never forwards twice"],
+];
+
+function BuiltFor() {
+  return (
+    <section className="lp-wrap">
+      <div className="lp-builtfor">
+        <p className="lp-label">Built for teams on Gmail</p>
+        <ul>
+          {BUILT_FOR.map(([icon, label]) => (
+            <li key={icon}>
+              <Icon name={icon} />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- product
+
+const PRODUCT_ITEMS = [
+  {
+    title: "Route by department",
+    text: "Your routing phrases first; otherwise two models must agree before a mail moves.",
+    cards: [
+      ["Rohit Sharma", "09:40", "Refund still not processed?!", "→ billing  ·  negative  ·  alert sent"],
+      ["Kabir Das", "09:42", "Demo request for 40 seats", "→ sales  ·  two models agree"],
+      ["noreply@vendor.io", "09:44", "Contract renewal terms", "→ review  ·  models disagree"],
+    ],
+  },
+  {
+    title: "Read mood and urgency",
+    text: "Every mail gets a sentiment and an importance level from your own definitions.",
+    cards: [
+      ["Rohit Sharma", "09:40", "Refund still not processed?!", "negative  ·  important"],
+      ["Kabir Das", "09:42", "Demo request for 40 seats", "positive  ·  important"],
+      ["newsletter@saas.io", "09:45", "Your weekly digest", "neutral  ·  not so useful"],
+    ],
+  },
+  {
+    title: "Alert the right people",
+    text: "Important or negative mail notifies the company head and the department head, in the app and by e-mail.",
+    cards: [
+      ["Alert · in app", "09:40", "Negative mail in Billing", "client head  ·  billing head"],
+      ["Alert · e-mail", "09:40", "Refund still not processed?!", "sent  ·  up to 5 tries"],
+      ["Digest", "18:00", "12 important mails today", "daily  ·  or weekly"],
+    ],
+  },
+  {
+    title: "Ask when unsure",
+    text: "Split votes, two matching phrases or low confidence stay in General and wait for a person.",
+    cards: [
+      ["noreply@vendor.io", "09:44", "Contract renewal terms", "→ review  ·  models disagree"],
+      ["ops@partner.com", "10:02", "Invoice and support question", "→ review  ·  2 phrases match"],
+      ["unknown@mail.com", "10:15", "Quick question", "→ review  ·  confidence 0.41"],
+    ],
+  },
+  {
+    title: "Learn from corrections",
+    text: "Every fix a head makes is saved and becomes an example for the next decision.",
+    cards: [
+      ["Correction", "10:20", "Contract renewal terms", "General → legal  ·  saved as example"],
+      ["Correction", "10:31", "Quick question", "neutral → positive  ·  saved"],
+      ["Calibration", "11:00", "Department accuracy 94%", "threshold  ·  0.70 → 0.65"],
+    ],
+  },
+  {
+    title: "Never forward twice",
+    text: "Before sending, HopMail checks the Sent folder for the same fixed Message-ID.",
+    cards: [
+      ["Forward", "09:42", "Demo request for 40 seats", "→ sales@acme.com  ·  sent ✓"],
+      ["Retry", "09:47", "Refund still not processed?!", "Sent checked first  ·  already there"],
+      ["Forward", "09:48", "Invoice #INV-2291", "→ billing@acme.com  ·  sent ✓"],
+    ],
+  },
+];
+
+function Product() {
+  const [active, setActive] = useState(0);
+  const item = PRODUCT_ITEMS[active];
+  return (
+    <section id="product" className="lp-wrap lp-product">
+      <div className="lp-product-list">
+        <p className="lp-label">Product</p>
+        <ol>
+          {PRODUCT_ITEMS.map((entry, index) => {
+            const open = index === active;
+            return (
+              <li key={entry.title} className={cn(open && "lp-open")}>
+                <button type="button" aria-expanded={open} onClick={() => setActive(index)}>
+                  <span className="lp-num">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="lp-product-title">{entry.title}</span>
+                </button>
+                {open && (
+                  <div className="lp-product-body">
+                    <p>{entry.text}</p>
+                    <a href="#how-it-works" className="lp-btn lp-btn-cta">
+                      See how it works <Arrow />
+                    </a>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <div className="lp-product-side">
+        <h2 className="lp-h2">
+          A shared inbox with HopMail <br />
+          <span className="lp-soft">routes itself.</span>
+        </h2>
+        <div className="lp-product-visual" aria-live="polite">
+          <div className="lp-product-panel" aria-hidden="true" />
+          <div className="lp-mailcards" key={active}>
+            {item.cards.map(([from, time, subject, meta], index) => (
+              <div key={subject + from} className="lp-mailcard" style={{ "--i": index }}>
+                <div className="lp-mailcard-top">
+                  <b>{from}</b>
+                  <span>{time}</span>
+                </div>
+                <p className="lp-mailcard-subject">{subject}</p>
+                <p className="lp-mailcard-meta">{meta}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- features
+
+const FEATURE_TABS = [
+  {
+    label: "Smart routing",
+    title: "Smart Routing",
+    points: [
+      ["Routing phrases", "Your words first. One department matches, the mail goes straight there."],
+      ["Two-model vote", "No phrase? A local classifier and Llama 3.1 must agree above 0.70."],
+      ["Review queue", "Split votes and multi-matches wait in General for a person."],
+      ["Safe forwarding", "Sent is checked first, with a fixed Message-ID. Nothing lands twice."],
+    ],
+    block: ["general@acme.com", ["invoice → billing", "demo → sales", "crash → support"]],
+    list: ["billing@acme.com", ["Invoice #INV-2291", "Refund still not processed?!", "Payment received — Oct"]],
+  },
+  {
+    label: "Alerts",
+    title: "Alerts",
+    points: [
+      ["Important mail", "Levels marked “notify” alert the company head and the department head."],
+      ["Negative mood", "An upset customer is flagged the moment the mail arrives."],
+      ["In app and e-mail", "A bell in HopMail, plus an e-mail with up to 5 delivery tries."],
+      ["Daily or weekly digest", "Each person chooses what they get and how often."],
+    ],
+    block: ["billing@acme.com · negative", ["Refund still", "not processed?!"]],
+    list: ["alerts sent", ["Client head · in app", "Billing head · in app", "E-mail · sent ✓"]],
+  },
+  {
+    label: "Review queue",
+    title: "Review Queue",
+    points: [
+      ["Waits for a person", "Unsure mail stays in General instead of going to the wrong team."],
+      ["One-click fixes", "Change the department, mood or importance right from the mail."],
+      ["Learns from you", "Each correction is saved and used as an example next time."],
+      ["Calibration", "See accuracy per department and tune the confidence threshold."],
+    ],
+    block: ["general@acme.com · review", ["3 mails wait", "for a person"]],
+    list: ["review queue", ["Contract renewal terms", "Invoice and support question", "Quick question"]],
+  },
+];
+
+function Features() {
+  const [tab, setTab] = useState(0);
+  const current = FEATURE_TABS[tab];
+  const [blockLabel, blockLines] = current.block;
+  const [listLabel, listRows] = current.list;
+  return (
+    <section id="features" className="lp-wrap lp-features">
+      <div className="lp-features-head">
+        <h2 className="lp-h2">Features</h2>
+        <p>Route mail by department, read the mood, alert the right people and learn from every correction.</p>
+      </div>
+      <div className="lp-features-body">
+        <div role="tablist" aria-label="Features" className="lp-tabs">
+          {FEATURE_TABS.map((entry, index) => (
+            <button
+              key={entry.label}
+              type="button"
+              role="tab"
+              id={`lp-tab-${index}`}
+              aria-selected={tab === index}
+              aria-controls="lp-feature-panel"
+              onClick={() => setTab(index)}
+              className="lp-tab"
+            >
+              <span className="lp-tab-chip">{entry.label}</span>
+              <span className="lp-tab-num">{String(index + 1).padStart(2, "0")}</span>
+            </button>
+          ))}
+        </div>
+        <div id="lp-feature-panel" role="tabpanel" aria-labelledby={`lp-tab-${tab}`} className="lp-feature-card">
+          <h3>{current.title}</h3>
+          <dl>
+            {current.points.map(([term, text]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="lp-feature-visual" key={tab}>
+            <div className="lp-feature-block">
+              <div className="lp-feature-block-top">
+                <span>{blockLabel}</span>
+                <i aria-hidden="true" />
+              </div>
+              <p>
+                {blockLines.map((line) => (
+                  <span key={line}>{line}<br /></span>
+                ))}
+              </p>
+            </div>
+            <div className="lp-feature-list">
+              <b>{listLabel}</b>
+              {listRows.map((row) => <p key={row}>{row}</p>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- facts
+
+const FACTS = [
+  ["polling-15s", "15 s", "between inbox checks — adjustable by your admin"],
+  ["confidence-070", "0.70", "confidence both models need before acting alone"],
+  ["attachments-18mb", "18 MB", "of attachments travel with every forward"],
+  ["retries-5x", "5×", "delivery tries for every alert e-mail"],
+];
+
+function Facts() {
+  return (
+    <section className="lp-facts">
+      <ThemedImg name="facts-wire-globe" ext="png" className="lp-facts-globe" />
+      <div className="lp-wrap">
+        <h2 className="lp-h2">
+          Built for the inbox <br />
+          <span className="lp-soft">every company already has.</span>
+        </h2>
+        <div className="lp-facts-grid">
+          {FACTS.map(([icon, value, caption], index) => (
+            <Reveal key={value} delay={index * 0.15} className="lp-fact">
+              <span className="lp-fact-icon"><Icon name={icon} size={22} /></span>
+              <p className="lp-fact-value">{value}</p>
+              <p className="lp-fact-caption">{caption}</p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- banner
+
+function Banner() {
+  return (
+    <section id="about" className="lp-wrap lp-banner-wrap">
+      <div className="lp-banner">
+        <div className="lp-banner-left">
+          <p>Why HopMail</p>
+          <Link to={watchPath(VIDEOS.setup)} className="lp-banner-btn">
+            Read the guide <Arrow />
+          </Link>
+        </div>
+        <p className="lp-banner-text">
+          Your general inbox gets every email. HopMail makes sure each one reaches the team that can answer it — and
+          tells the right people when a customer is upset.
+        </p>
+        <Mark size={77} className="lp-banner-mark" />
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- routing log
+
+const LOG_TABS = {
+  "Routing log": [
+    ["09:42:01", "poll", "3 new emails in INBOX"],
+    ["09:42:01", "phrase", "“invoice” → billing@acme.com"],
+    ["09:42:02", "vote", "classifier 0.84 · llama3.1 0.79 → sales@acme.com"],
+    ["09:42:02", "mood", "negative · high → alert sent to client head + support head"],
+    ["09:42:03", "forward", "support@acme.com ✓  (Sent checked first)"],
+    ["09:42:03", "review", "models disagree → General · waiting for a person"],
+    ["09:42:16", "poll", "0 new emails"],
+  ],
+  Phrases: [
+    ["billing ", "phrase", "“invoice” · “refund” · “payment”"],
+    ["sales   ", "phrase", "“demo” · “pricing” · “quote”"],
+    ["support ", "phrase", "“crash” · “error” · “not working”"],
+    ["hr      ", "phrase", "“leave” · “payslip”"],
+    ["rule    ", "match", "one department → forward with confidence 1.00"],
+    ["rule    ", "match", "two departments → General, waits for review"],
+  ],
+  Alerts: [
+    ["09:42:02", "alert", "negative mail → client head (in app)"],
+    ["09:42:02", "alert", "negative mail → support head (in app)"],
+    ["09:42:30", "email", "alert e-mail sent ✓ (try 1 of 5)"],
+    ["18:00:00", "digest", "daily digest → 12 important mails"],
+  ],
+  Review: [
+    ["09:42:03", "review", "Contract renewal terms · models disagree"],
+    ["10:02:11", "review", "Invoice and support question · 2 phrases match"],
+    ["10:20:45", "fix", "General → legal by client head · saved as example"],
+    ["11:00:00", "tune", "billing accuracy 94% · threshold 0.70 → 0.65"],
+  ],
+};
+
+function LogText({ text }) {
+  const parts = text.split("✓");
+  return parts.map((part, index) => (
+    <span key={index}>
+      {part}
+      {index < parts.length - 1 && <span className="lp-tick">✓</span>}
+    </span>
+  ));
+}
+
+function RoutingLog() {
+  const [tab, setTab] = useState("Routing log");
+  const ref = useReveal();
+  return (
+    <section id="how-it-works" className="lp-routing">
+      <div className="lp-wrap lp-routing-row">
+        <div className="lp-routing-left">
+          <h2>Your inbox routes <br />itself in three steps.</h2>
+          <div className="lp-btn-row">
+            <Link to="/signup" className="lp-btn lp-btn-cta">Request access <Arrow /></Link>
+            <Link to={watchPath(VIDEOS.setup)} className="lp-btn lp-btn-ghost">Read the setup guide</Link>
+          </div>
+        </div>
+        <div className="lp-routing-panel">
+          <div ref={ref} className="lp-window">
+            <div className="lp-window-dots" aria-hidden="true"><i /><i /><i /></div>
+            <div className="lp-code">
+              <div role="tablist" aria-label="Routing log views" className="lp-code-tabs">
+                {Object.keys(LOG_TABS).map((name) => (
+                  <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="lp-code-head">
+                <b>$ watching general@acme.com</b>
+                <span><i className="lp-live-dot" /> live · every 15 s</span>
+              </div>
+              <div className="lp-code-body" role="tabpanel" aria-label={tab}>
+                <div className="lp-code-lines" key={tab}>
+                  {LOG_TABS[tab].map(([time, verb, text], index) => (
+                    <p key={`${time}-${index}`} className="lp-log-line" style={{ "--delay": `${index * 0.25}s` }}>
+                      <span className="lp-log-time">{time}</span>
+                      {"  "}
+                      <span className="lp-log-verb">{verb.padEnd(7, " ")}</span>
+                      {"  "}
+                      <span className="lp-log-text"><LogText text={text} /></span>
+                    </p>
+                  ))}
+                </div>
+                <span className="lp-scrollbar" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- security
+
+const SECURITY_CARDS = [
+  ["Security", "Gmail tokens encrypted at rest, passwords hashed with bcrypt, rate-limited sign-in."],
+  ["Permissions", "Admins approve companies. Client heads see everything; team heads only their own department."],
+  ["Review", "Unsure mail waits for a person. Every correction becomes an example for next time."],
+];
+
+function Security({ onContact }) {
+  return (
+    <section id="security" className="lp-security">
+      <ThemedImg name="security-rings" ext="png" className="lp-rings" />
+      <div className="lp-wrap">
+        <p className="lp-label">Security and control</p>
+        <h2 className="lp-h2">Autonomy needs boundaries.</h2>
+        <div className="lp-security-cards">
+          {SECURITY_CARDS.map(([title, text], index) => (
+            <Reveal key={title} delay={index * 0.12} className="lp-security-card">
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </Reveal>
+          ))}
+        </div>
+        <p className="lp-security-note">Give HopMail room to work. Keep control as your team grows.</p>
+        <div className="lp-btn-row">
+          <Link to={watchPath(VIDEOS.systemMap)} className="lp-btn lp-btn-cta">Explore security</Link>
+          <button type="button" onClick={onContact} className="lp-btn lp-btn-ghost">Talk to us</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- get started
+
+const SETUP = [
+  ["connect", "general@yourco.com"],
+  ["add teams", "billing · sales · support · hr"],
+  ["threshold", "0.70"],
+  ["invite", "team heads"],
+];
+
+function GetStarted() {
+  return (
+    <section className="lp-wrap lp-start-wrap">
+      <div className="lp-start">
+        <div className="lp-setup">
+          <div className="lp-setup-head">
+            <b>setup</b>
+            <span>3 steps</span>
+          </div>
+          <div className="lp-setup-body">
+            {SETUP.map(([key, value]) => (
+              <p key={key}>
+                <span className="lp-setup-key">{key.padEnd(9, " ")}</span>
+                {"  "}
+                <span>{value}</span>
+              </p>
+            ))}
+          </div>
+        </div>
+        <div className="lp-start-text">
+          <h2>Get started in <br />minutes</h2>
+          <p>Connect your shared inbox and start routing with HopMail.</p>
+          <div className="lp-btn-row">
+            <Link to="/signup" className="lp-btn lp-btn-dark">Request access <Arrow /></Link>
+            <Link to="/signin" className="lp-btn lp-btn-dim">Sign in</Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------- contact + newsletter
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function ContactDialog({ open, onClose }) {
+  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const update = (field) => (event) => setForm((value) => ({ ...value, [field]: event.target.value }));
+
+  async function submit(event) {
+    event.preventDefault();
+    const next = {};
+    if (form.name.trim().length < 2) next.name = "Please enter your name.";
+    if (!EMAIL_RE.test(form.email.trim())) next.email = "Please enter a valid e-mail.";
+    if (form.message.trim().length < 5) next.message = "Please write a short message.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    setBusy(true);
+    try {
+      const { data } = await publicApi.contact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        message: form.message.trim(),
+      });
+      toast.success(data?.message || "Thank you. We will reply soon.");
+      setForm({ name: "", email: "", message: "" });
+      onClose();
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not send your message"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Talk to us">
+      <form onSubmit={submit} className="space-y-3" noValidate>
+        <Input label="Your name" value={form.name} onChange={update("name")} error={errors.name} autoComplete="name" />
+        <Input label="Work e-mail" type="email" value={form.email} onChange={update("email")} error={errors.email} autoComplete="email" />
+        <Textarea label="Message" value={form.message} onChange={update("message")} error={errors.message} />
+        <div className="flex justify-end">
+          <Button type="submit" loading={busy}>Send message</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function Newsletter() {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!EMAIL_RE.test(email.trim())) {
+      setError("Please enter a valid e-mail.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      await publicApi.contact({
+        name: "Newsletter sign-up",
+        email: email.trim(),
+        message: "Please add me to the HopMail newsletter.",
+      });
+      toast.success("Thanks! You're on the list.");
+      setEmail("");
+    } catch (err) {
+      toast.error(errorMessage(err, "Could not subscribe right now"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="lp-newsletter">
+      <label htmlFor="lp-newsletter">Subscribe to our newsletter</label>
+      <div className="lp-newsletter-row">
+        <input
+          id="lp-newsletter"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="Your email"
+          autoComplete="email"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "lp-newsletter-error" : undefined}
+        />
+        <button type="submit" disabled={busy}>{busy ? "…" : "Subscribe"}</button>
+      </div>
+      {error && <p id="lp-newsletter-error" className="lp-error">{error}</p>}
+    </form>
+  );
+}
+
+
+// ---------------------------------------------------------------- footer
+
+// Figma's footer links. Pages HopMail does not have yet point to the closest
+// thing that exists (the videos, the contact form or a section of this page).
+const FOOTER_LINKS = [
+  ["Blog", watchPath(VIDEOS.adFull)],
+  ["Careers", "contact"],
+  ["Docs", watchPath(VIDEOS.setup)],
+  ["Status", watchPath(VIDEOS.systemMap)],
+  ["Changelog", "#features"],
+];
+
+const LEGAL_LINKS = [
+  ["Privacy policy", "#security"],
+  ["Terms of service", "contact"],
+  ["Security", "#security"],
+];
+
+function SmartLink({ to, onContact, children }) {
+  if (to === "contact") return <button type="button" onClick={onContact}>{children}</button>;
+  if (to.startsWith("#")) return <a href={to}>{children}</a>;
+  return <Link to={to}>{children}</Link>;
+}
+
+function Footer({ onContact }) {
+  const navColumns = [
+    [["Product", "#product"], ["How it works", "#how-it-works"], ["Use cases", "#features"]],
+    [["Security", "#security"], ["About", "#about"], ["Contact", "contact"]],
+  ];
+  return (
+    <footer className="lp-wrap lp-footer">
+      <div className="lp-footer-top">
+        <Link to="/" className="lp-footer-logo" aria-label="HopMail home">
+          <Mark size={53} />
+          <Wordmark />
+        </Link>
+        <div className="lp-footer-cols">
+          <div>
+            <p className="lp-footer-label">Navigation</p>
+            <div className="lp-footer-nav">
+              {navColumns.map((column, index) => (
+                <ul key={index}>
+                  {column.map(([label, to]) => (
+                    <li key={label}><SmartLink to={to} onContact={onContact}>{label}</SmartLink></li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="lp-footer-label">Socials</p>
+            <div className="lp-socials" aria-hidden="true"><i /><i /><i /><i /></div>
+            <a href="mailto:hello@hopmail.io" className="lp-footer-mail">hello@hopmail.io</a>
+          </div>
+        </div>
+      </div>
+
+      <Newsletter />
+
+      <ul className="lp-footer-links">
+        {FOOTER_LINKS.map(([label, to]) => (
+          <li key={label}><SmartLink to={to} onContact={onContact}>{label}</SmartLink></li>
+        ))}
+      </ul>
+
+      <div className="lp-footer-bottom">
+        <span>© {new Date().getFullYear()} HopMail. All rights reserved.</span>
+        <ul>
+          {LEGAL_LINKS.map(([label, to]) => (
+            <li key={label}><SmartLink to={to} onContact={onContact}>{label}</SmartLink></li>
+          ))}
+        </ul>
+      </div>
+    </footer>
+  );
+}
+
+
+// ---------------------------------------------------------------- page
+
+export default function Landing() {
+  const [contactOpen, setContactOpen] = useState(false);
+  const openContact = () => setContactOpen(true);
+
+  return (
+    <div className="lp">
+      <a href="#product" className="lp-skip">Skip to content</a>
+      <Nav />
+      <main>
+        <Hero />
+        <BuiltFor />
+        <Product />
+        <Features />
+        <Facts />
+        <Banner />
+        <RoutingLog />
+        <Security onContact={openContact} />
+        <GetStarted />
+      </main>
+      <Footer onContact={openContact} />
+      <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} />
+    </div>
+  );
+}
