@@ -1,6 +1,6 @@
-import { forwardRef, useEffect } from "react";
+import { forwardRef, useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { HopMark } from "@/components/common/Logo";
@@ -78,6 +78,52 @@ export const Input = forwardRef(function Input(
         className={cn(field, className)}
       />
     </Wrap>
+  );
+});
+
+
+export const PasswordInput = forwardRef(function PasswordInput(
+  { label, error, hint, className, id, ...props },
+  ref,
+) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="space-y-1">
+      {label && (
+        <label htmlFor={inputId} className="block text-sm font-medium">
+          {label}
+        </label>
+      )}
+      <div className="relative">
+        <input
+          id={inputId}
+          ref={ref}
+          {...props}
+          type={visible ? "text" : "password"}
+          className={cn(field, "pr-10", className)}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted transition hover:text-text"
+        >
+          {visible ? (
+            <EyeOff className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      {hint && !error && (
+        <span className="block text-xs text-muted">{hint}</span>
+      )}
+      {error && <span className="block text-xs text-red-500">{error}</span>}
+    </div>
   );
 });
 
@@ -230,4 +276,4 @@ export function Drawer({ open, onClose, title, children }) {
       )}
     </AnimatePresence>
   );
-}
+}
