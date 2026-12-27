@@ -1,0 +1,28 @@
+// Who talks to the database. Render: dot -Tsvg architecture.dot -o ../architecture.svg
+digraph architecture {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.5, ranksep=0.9, bgcolor="white", pad=0.3];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#0a0a0a", fontname="Helvetica", fontsize=12, margin="0.18,0.10"];
+  edge  [color="#0a0a0a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  browser [label="Browser\nReact app (frontend/)"];
+  api     [label="API process\nFastAPI · uvicorn\nbackend/app/api, services", penwidth=1.6];
+  worker  [label="Worker process\nAPScheduler\nbackend/app/worker", penwidth=1.6];
+  mysql   [label="MySQL 8.4 (Docker)\ndatabase: emailrouter\nport 3307", shape=cylinder, fillcolor="#0a0a0a", fontcolor="white"];
+  alembic [label="Alembic migrations\nbackend/alembic/versions", style="rounded,dashed"];
+  gmail   [label="Gmail API", fillcolor="#f5f5f5"];
+  ollama  [label="Ollama LLM\n(optional)", fillcolor="#f5f5f5"];
+  smtp    [label="SMTP server", fillcolor="#f5f5f5"];
+  redis   [label="Redis (Docker)\nstarted, not used", style="rounded,dashed", fontcolor="#6b7280", color="#9ca3af"];
+
+  browser -> api  [label="HTTPS JSON\nJWT"];
+  api    -> mysql [label="read / write\n(one session per request)", penwidth=1.6];
+  worker -> mysql [label="read / write\n(own sessions)", penwidth=1.6];
+  alembic -> mysql [label="creates / changes tables", style=dashed];
+  worker -> gmail  [label="read inbox,\nsend forwards", dir=both];
+  api    -> gmail  [label="OAuth connect", style=dashed];
+  worker -> ollama [label="classify"];
+  worker -> smtp   [label="alert emails,\ndigests"];
+  api    -> smtp   [label="OTP, reset,\ninvites", style=dashed];
+  api -> redis [style=invis];
+  {rank=same; api; worker}
+}

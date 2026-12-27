@@ -33,12 +33,13 @@ A row outside scope returns **404**, not 403, so ids of other companies are not 
 
 | Action | Admin | Client Head | Dept Head |
 |---|---|---|---|
-| Approve companies, settings, logs | ✓ | | |
+| Approve companies, suspend/revoke, delete companies, settings, logs | ✓ | | |
 | Read website messages (contact form, newsletter) | ✓ | | |
-| Company setup, Gmail, departments, team, profile, calibration, reanalysis | | ✓ | |
+| Company setup, company Gmail, departments, team, profile, calibration, reanalysis | | ✓ | |
+| Connect / disconnect own Dept Gmail (for Gmail links) | | | ✓ |
 | Read mail, read/star, correct sentiment & importance | | ✓ | ✓ (own dept) |
 | Correct / confirm department, retry forward | | ✓ | |
 | Dashboard, analytics, reports | ✓ (all) | ✓ | ✓ (own dept) |
 | Notifications and own preferences | ✓ | ✓ | ✓ |
 
-Before approval a Client Head can still use setup, Gmail connect and account endpoints; scoped mail endpoints return 403 until `clients.status = 'Active'`.
+Before approval a Client Head is in `SetupRequired` (while `clients.status = 'Pending'` with no `access_requests` row) or `Pending`, and can still use setup, Gmail connect and account endpoints. Scoped mail endpoints return 403 until `clients.status = 'Active'`. All `/admin/*` endpoints are protected at the router level by `dependencies=[Depends(require_role("Admin"))]` in `backend/app/api/v1/admin.py`.

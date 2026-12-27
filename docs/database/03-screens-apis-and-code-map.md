@@ -33,14 +33,15 @@ Legend: **R** read · **W** insert/update · **A** also writes `audit_logs`.
 
 | Screen (`pages/client/…`) | Endpoint | Tables |
 |---|---|---|
-| `SetupForm` | `POST /clients/setup`, `GET /profile/default` | W `clients`, `departments`, `classification_profiles`, `importance_levels`, `access_requests`, `notifications` · A |
-| `AccessStatus`, `SetupForm`, `Settings` → Gmail | `GET /oauth/google/start`, `/callback`, `POST /oauth/google/disconnect` | W `clients` (token, cursor) · A on disconnect |
+| `SetupForm` | `POST /clients/setup`, `GET /clients/me`, `GET /profile/default`, `POST /auth/tutorial-seen` (from `/client/tutorial`) | W `clients`, `departments`, `classification_profiles`, `importance_levels`, `access_requests`, `notifications`, `users.tutorial_seen` · A |
+| `AccessStatus`, `SetupForm`, `Settings` → company Gmail | `GET /oauth/google/start`, `/callback`, `POST /oauth/google/disconnect` | W `clients` (token, cursor) · A on disconnect |
+| `Settings` → Dept Head Gmail | `GET /oauth/department/google/status`, `GET /oauth/department/google/start`, `POST /oauth/department/google/disconnect` (callback via `/oauth/google/callback`) | R/W `users.gmail_token_enc` |
 | `Settings` → company | `PUT /clients/me`, `/clients/me/mail-access` | W `clients` · A |
 | `Settings` → password | `POST /auth/change-password` | W `users`, `refresh_tokens` · A |
 | `Dashboard`, `Analytics` | `GET /dashboard`, `GET /analytics`, `/analytics/report` | R `email_logs`, `departments`, `importance_levels`; W `report_exports` |
 | `Mails` list | `GET /mails` | R `email_logs` + `email_user_state` (scoped) |
 | Mail drawer | `GET /mails/{id}`, `/gmail-link` | R `email_logs`, `mail_feedback` |
-| Mail drawer → correct | `PATCH /mails/{id}/feedback` | W `email_logs`, `mail_feedback`, `mail_daily_stats` |
+| Mail drawer → correct | `PATCH /mails/{id}/feedback` | W `email_logs` (clears `forwarded_message_id`, increments `forward_route_version`, resets `forward_attempts` & retries forward on dept change), `mail_feedback`, `mail_daily_stats` |
 | Mail drawer → confirm | `POST /mails/{id}/confirm-department` | W `email_logs`, `mail_feedback` |
 | Mail drawer → retry | `POST /mails/{id}/retry-forward` | W `email_logs` · A |
 | Read / star | `PATCH /mails/{id}/state` | W `email_user_state` |
@@ -57,12 +58,12 @@ Legend: **R** read · **W** insert/update · **A** also writes `audit_logs`.
 |---|---|---|
 | `Dashboard` | `GET /admin/dashboard` | R `clients`, `users`, `email_logs`, `access_requests` |
 | `Requests` | `GET /admin/requests`, `POST …/approve`, `…/reject` | W `access_requests`, `clients`, `notifications` · A |
-| `Clients` | `GET /admin/clients`, `/{id}`, `PATCH /admin/clients/{id}/access` | W `clients.status` · A |
+| `Clients` | `GET /admin/clients`, `/{id}`, `PATCH /admin/clients/{id}/access`, `DELETE /admin/clients/{id}` | W `clients.status` or deletes tenant rows (keeps `error_logs`, `audit_logs`) · A |
 | `Analytics` | `GET /admin/analytics`, `/admin/report` | R `email_logs`, `llm_usage_logs`, … |
 | `ErrorLogs` | `GET /admin/error-logs`, `/admin/error-logs/export` (CSV / Excel, today + yesterday) | R `error_logs` · A on export |
 | `Messages` | `GET /admin/messages`, `/admin/messages/unread-count`, `PATCH /admin/messages/{id}` (New / Read / Archived) | R/W `contact_messages` · A |
 | `NotificationEmails` | `GET /admin/notification-emails/failed`, `POST …/{id}/retry` | W `notifications` · A |
-| `Settings` | `GET/PUT /admin/settings`, `/admin/audit-logs`, `/admin/llm-usage`, `/admin/email-delivery-status`, `POST /admin/test-smtp` | W `settings` · A; R logs |
+| `Settings` | `GET/PUT /admin/settings`, `/admin/audit-logs`, `/admin/llm-usage`, `/admin/error-logs`, `/admin/email-delivery-status`, `POST /admin/test-smtp` | W `settings` · A; R logs (basic error-log table alongside `ErrorLogs`) |
 | `Settings` → admins | `GET/POST /admin/users`, `DELETE /admin/users/{id}` | W `users`, `refresh_tokens` · A |
 
 ## Worker: who owns which columns
@@ -73,9 +74,10 @@ Legend: **R** read · **W** insert/update · **A** also writes `audit_logs`.
 | `mail_reader.py` | reads Gmail; returns the new cursor |
 | `log_writer.py` | INSERT `email_logs`; `clients.gmail_history_id`, `last_polled_at`, `last_error` |
 | `analysis.py` + `department_decision.py` | `email_logs` decision and classification columns; `llm_usage_logs` |
-| `forwarder.py`, `forward_retry.py` | `email_logs.routing_status`, `forwarded_message_id`, `error_text`, `forward_attempts` |
+| `forwarder.py`, `forward_retry.py` | `email_logs.routing_status`, `forwarded_message_id`, `error_text`, `forward_attempts` (reads `forward_route_version` to build distinct RFC Message-ID hashes) |
+| `services/department_gmail.py` (API helper) | reads `users.gmail_token_enc` for Dept Head recipient thread lookup / inbox move |
 | `notify.py` | INSERT `notifications` |
-| `email_alerts.py` | `notifications.email_*` |
+| `email_alerts.py` | `notifications.email_*` (sets `email_delivery_status='Failed'` on the first failed attempt; retries while `email_attempts < 5`) |
 | `reanalyzer.py` | `analysis_jobs`, `email_logs`, `error_logs` |
 | `cleanup.py` | `dept_head_invites`, `users` (OTP), token tables |
 | `main.py` → `notification_service.send_due_digests` | `notification_prefs.last_digest_sent_at` |

@@ -1,0 +1,24 @@
+// How email_logs.department_id and dept_source are decided. Render: dot -Tsvg routing-decision.dot -o ../routing-decision.svg
+digraph routing {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.3, ranksep=0.4, bgcolor="white", pad=0.3];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#0a0a0a", fontname="Helvetica", fontsize=11, margin="0.14,0.08"];
+  edge  [color="#0a0a0a", arrowsize=0.7, fontname="Helvetica", fontsize=10];
+
+  r  [label="Routing phrases\n(departments.routing_keywords)\nmatch subject/body?", shape=diamond, fillcolor="#fafafa"];
+  one [label="Exactly one department\n→ that department, confidence 1.0\ndept_source = routing_rule"];
+  many [label="Several departments\n→ General, disagreement=1\ndept_source = rule_conflict"];
+  t  [label="Threshold = clients.dept_confidence_limit\nor settings.dept_confidence_limit (0.70)"];
+  v  [label="Local classifier and Ollama\neach ≥ threshold?", shape=diamond, fillcolor="#fafafa"];
+  both [label="Both, same department\n→ that department\ndept_source = consensus"];
+  dis [label="Both, different departments\n→ General, disagreement=1\ndept_source = disagreement"];
+  single [label="Only one\n→ that department\ndept_source = local | ollama"];
+  none [label="Neither\n→ General\ndept_source = uncertain"];
+  out [label="Writes: department_id, dept_label, ai_dept_label,\ndept_confidence, dept_reason, dept_source,\nlocal_dept_confidence, llm_dept_confidence,\ndepartment_disagreement, needs_review", fillcolor="#0a0a0a", fontcolor="white"];
+
+  r -> one [label=" 1"];
+  r -> many [label=" 2+"];
+  r -> t [label=" 0"];
+  t -> v;
+  v -> both; v -> dis; v -> single; v -> none;
+  {one many both dis single none} -> out;
+}
