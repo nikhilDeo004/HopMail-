@@ -1,0 +1,33 @@
+// Tables grouped by domain; solid = FK, dashed = soft link (no FK). Render: dot -Tsvg er-overview.dot -o ../er-overview.svg
+digraph er {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.25, ranksep=0.8, bgcolor="white", pad=0.3, compound=true];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#0a0a0a", fontname="Helvetica", fontsize=11, margin="0.12,0.06"];
+  edge  [color="#0a0a0a", arrowsize=0.6, fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_acc { label="Accounts & auth"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    users; password_reset_tokens; refresh_tokens; }
+  subgraph cluster_co { label="Companies"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    clients [fillcolor="#0a0a0a", fontcolor="white"]; departments; access_requests; dept_head_invites; }
+  subgraph cluster_cls { label="Classification"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    classification_profiles; importance_levels; analysis_jobs; }
+  subgraph cluster_mail { label="Mail"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    email_logs [fillcolor="#0a0a0a", fontcolor="white"]; email_user_state; mail_feedback; }
+  subgraph cluster_n { label="Notifications"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    notifications; notification_prefs; }
+  subgraph cluster_sys { label="System & audit"; style="rounded,dashed"; color="#9ca3af"; fontname="Helvetica";
+    llm_usage_logs; mail_daily_stats; report_exports; error_logs; audit_logs; settings; contact_messages; }
+
+  users -> clients [label="client_id", fontsize=9];
+  users -> departments [label="department_id", fontsize=9];
+  password_reset_tokens -> users; refresh_tokens -> users;
+  departments -> clients; access_requests -> clients; dept_head_invites -> clients; dept_head_invites -> departments;
+  classification_profiles -> clients; importance_levels -> classification_profiles; analysis_jobs -> classification_profiles;
+  email_logs -> clients; email_logs -> departments; email_logs -> classification_profiles; email_logs -> importance_levels;
+  email_user_state -> email_logs; email_user_state -> users; mail_feedback -> email_logs;
+  notifications -> users; notification_prefs -> users;
+  llm_usage_logs -> clients; report_exports -> users;
+  clients -> users [style=dashed, label="head_user_id", fontsize=9, color="#ec4899", fontcolor="#ec4899"];
+  clients -> classification_profiles [style=dashed, label="active_profile_id", fontsize=9, color="#ec4899", fontcolor="#ec4899"];
+  contact_messages -> users [style=dashed, label="read_by_user_id", fontsize=9, color="#ec4899", fontcolor="#ec4899"];
+  notifications -> email_logs [style=dashed, label="email_log_id", fontsize=9, color="#ec4899", fontcolor="#ec4899"];
+}

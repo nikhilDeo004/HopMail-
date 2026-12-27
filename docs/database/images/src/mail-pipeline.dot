@@ -1,0 +1,26 @@
+// One poll cycle for one Active client. Render: dot -Tsvg mail-pipeline.dot -o ../mail-pipeline.svg
+digraph pipeline {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.4, ranksep=0.42, bgcolor="white", pad=0.3];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#0a0a0a", fontname="Helvetica", fontsize=11, margin="0.16,0.08", width=3.8];
+  edge  [color="#0a0a0a", arrowsize=0.7, fontname="Helvetica", fontsize=10];
+
+  a [label="poller.py · every poll_interval_seconds (default 15 s)\nSELECT clients WHERE status=Active AND mail_provider=gmail_oauth"];
+  b [label="mail_reader.py · Gmail history since clients.gmail_history_id\n(first run: start from now · expired cursor: rescan inbox\nsince last_polled_at − 2 min)"];
+  c [label="log_writer.py · for each INBOX message\nalready in email_logs (client_id, gmail_message_id)?", shape=diamond, width=4.8, height=1.0, fillcolor="#fafafa"];
+  d [label="INSERT email_logs\nrouting_status=General, analysis_status=Pending\nCOMMIT"];
+  e [label="analysis.py · analyze_email()\nsets department, sentiment, importance, reasons,\nconfidences, needs_review, profile_id, llm_model\nINSERT llm_usage_logs (if LLM was called)\nanalysis_status=Done · COMMIT"];
+  ef [label="analysis_status=Failed, needs_review=1\nINSERT error_logs", style="rounded,dashed"];
+  f [label="forwarder.py · department chosen?\nsend via Gmail → forwarded_message_id\nrouting_status = Sent | General | Failed"];
+  g [label="notify.py · Important level (notify=1) or Negative?\nINSERT notifications for Client Head + Dept Head\n(email_delivery_status=Pending if email alerts on)"];
+  h [label="After the whole batch:\nclients.gmail_history_id, last_polled_at, last_error=NULL\nCOMMIT", fillcolor="#0a0a0a", fontcolor="white"];
+
+  a -> b -> c;
+  c -> d [label=" new"];
+  c -> e [label=" exists, still Pending"];
+  d -> e;
+  e -> ef [label=" error", style=dashed];
+  e -> f [label=" Done"];
+  f -> g -> h;
+  ef -> h [style=dashed];
+  c -> h [label=" exists, Done:\n skip", style=dotted];
+}

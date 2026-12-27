@@ -1,0 +1,21 @@
+// Company onboarding: rows created and status changes. Render: dot -Tsvg onboarding.dot -o ../onboarding.svg
+digraph onboarding {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.45, bgcolor="white", pad=0.3];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#0a0a0a", fontname="Helvetica", fontsize=11, margin="0.16,0.08", width=3.6];
+  edge  [color="#0a0a0a", arrowsize=0.7, fontname="Helvetica", fontsize=10];
+
+  s1 [label="1. Sign up  ·  POST /auth/signup\nINSERT clients (status=Pending)\nINSERT users (role=ClientHead, is_verified=0)\nusers.otp_code_hash set"];
+  s2 [label="2. Verify email  ·  POST /auth/verify-otp\nusers.is_verified=1, OTP fields cleared"];
+  s3 [label="3. Company setup  ·  POST /clients/setup\nclients.general_mail, mail_provider\nINSERT departments (1–20)\nINSERT classification_profiles v1 + importance_levels\nclients.active_profile_id → v1\nINSERT access_requests (Pending)\nINSERT notifications (RequestPending → every Admin)"];
+  s4 [label="4. Connect Gmail  ·  /oauth/google/callback\nclients.mail_token_enc (encrypted)\nclients.mail_provider=gmail_oauth, gmail_history_id=NULL"];
+  d  [label="5. Admin decides  ·  POST /admin/requests/{id}/approve|reject\nApprove needs clients.mail_token_enc", shape=diamond, width=4.6, height=1.1, fillcolor="#fafafa"];
+  ok [label="access_requests.status = Active\nclients.status = Active\nnotifications (AccessDecision) + audit_logs", fillcolor="#0a0a0a", fontcolor="white"];
+  no [label="access_requests.status = Denied\nclients.status = Denied\nnotifications (AccessDecision) + audit_logs"];
+  poll [label="Worker starts polling this client\n(only clients.status = Active)", style="rounded,dashed"];
+
+  s1 -> s2 -> s3 -> s4 -> d;
+  d -> ok [label=" approve"];
+  d -> no [label=" reject"];
+  ok -> poll;
+  no -> s3 [label=" edit setup and\n send again", style=dashed, constraint=false];
+}
